@@ -1,5 +1,5 @@
 // Security list and reference data.
-// Starting prices are placeholders (the user's own list, 2026-11-18; LAM added 2026-12-08). Not live.
+// Starting prices are placeholders copied from the user's own list on 2026-11-18. Not live.
 // In phase 2 this list moves to a Supabase table and prices come from a quote provider
 // (see PriceProvider in app.js). Keep field names stable so the swap is a drop-in change.
 
@@ -55,8 +55,8 @@ window.SECURITIES = [
   {
     symbol: 'LAM-CA', ticker: 'LAM', exchange: 'TSX', currency: 'CAD', type: 'Equity',
     name: 'Laramide Resources Ltd.', issuer: 'Laramide Resources Ltd.', website: 'https://www.laramide.com',
-    brokerDescription: null, last: 0.385, change: -0.015, changePct: -3.75,
-    snapshotLabel: 'Starting price from Dec 8, 2026, 10:40 a.m. ET'
+    usListing: { ticker: 'LMRXF', exchange: 'OTCQX' },
+    brokerDescription: null, last: 0.385, change: -0.015, changePct: -3.75
   },
   {
     symbol: 'ACHR', ticker: 'ACHR', exchange: 'NYSE', currency: 'USD', type: 'Equity',

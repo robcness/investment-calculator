@@ -11,12 +11,26 @@
   // Everything else falls back to the starting price in securities.js.
   const Live = { quotes: {}, cdr: {}, at: null, ok: false, error: null };
   const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '');
+  // Some feeds return a closing price stamped at midnight UTC, i.e. a date with no intraday time.
+  const isDateOnly = (iso) => !!iso && /T00:00:00(\.0+)?Z?$/.test(iso);
+  // "Finnhub, 2:15 p.m." for intraday quotes; "Finnhub close, Dec 7" for previous-close quotes.
+  const fmtStamp = (q, label) => {
+    if (!q || !q.time) return label;
+    if (!isDateOnly(q.time)) return `${label}, ${fmtTime(q.time)}`;
+    const d = new Date(q.time).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return `${label} close, ${d}`;
+  };
   const PriceProvider = {
     getQuote(sec) {
       if (sec.currency === 'USD') {
         const q = Live.quotes[sec.ticker];
         if (q && q.price > 0) {
-          return { price: q.price, change: q.change, changePct: q.changePct, source: `Finnhub, ${fmtTime(q.time)}`, status: 'Live' };
+          const delayed = isDateOnly(q.time);
+          return {
+            price: q.price, change: q.change, changePct: q.changePct,
+            source: fmtStamp(q, 'Finnhub'),
+            status: delayed ? 'Delayed' : 'Live'
+          };
         }
       }
       if (sec.cdr && sec.cdr.ratio && sec.cdr.fxForward) {
@@ -46,13 +60,13 @@
             price: est,
             change: prev != null ? rnd(est - prev) : null,
             changePct: q.changePct,
-            source: `Estimated from ${sec.usListing.ticker} US$${q.price.toFixed(2)} on ${sec.usListing.exchange} × ${FX.live ? 'live' : 'Bank of Canada'} rate ${fx.toFixed(4)} (Finnhub, ${fmtTime(q.time)})`,
+            source: `Estimated from ${sec.usListing.ticker} US$${q.price.toFixed(2)} on ${sec.usListing.exchange} × ${FX.live ? 'live' : 'Bank of Canada'} rate ${fx.toFixed(4)} (${fmtStamp(q, 'Finnhub')})`,
             status: 'Estimate'
           };
         }
       }
       if (sec.last == null) return null;
-      return { price: sec.last, change: sec.change, changePct: sec.changePct, source: sec.snapshotLabel || window.SNAPSHOT_LABEL, status: 'Not live' };
+      return { price: sec.last, change: sec.change, changePct: sec.changePct, source: window.SNAPSHOT_LABEL, status: 'Not live' };
     }
   };
 
@@ -394,7 +408,8 @@
       const lq = PriceProvider.getQuote(sec);
       $('s-last').textContent = lq ? price(lq.price, ccy) : '—';
       $('s-chg').innerHTML = lq ? changeHtml(lq) : '';
-      $('s-source').innerHTML = lq ? `<span class="badge${lq.status === 'Live' ? ' live' : ''}">${esc(lq.status)}</span>` : esc(sec.note || '');
+      const badgeCls = lq && lq.status === 'Live' ? ' live' : lq && lq.status === 'Delayed' ? ' delayed' : '';
+      $('s-source').innerHTML = lq ? `<span class="badge${badgeCls}">${esc(lq.status)}</span>` : esc(sec.note || '');
     } else {
       $('s-symbol').textContent = 'No security selected';
       $('s-name').hidden = true;
@@ -423,7 +438,8 @@
     pr.disabled = s.price == null && s.refPrice == null;
     $('price-reset').hidden = s.refPrice == null || s.price === s.refPrice;
     $('price').setAttribute('aria-invalid', String(!!sec && !(s.price > 0)));
-    const statusBadge = s.priceStatus ? `<span class="badge">${esc(s.priceStatus)}</span>` : '';
+    const badgeCls = s.priceStatus === 'Live' ? ' live' : s.priceStatus === 'Delayed' ? ' delayed' : '';
+    const statusBadge = s.priceStatus ? `<span class="badge${badgeCls}">${esc(s.priceStatus)}</span>` : '';
     $('price-hint').innerHTML = !sec ? 'Choose a security to fill this in.'
       : s.price > 0 ? `${esc(s.priceSource)}${statusBadge}`
       : `<span class="warn">Enter a price to calculate.</span> ${esc(sec.note || '')}`;

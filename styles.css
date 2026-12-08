@@ -225,3 +225,4 @@ input.num.inline { width: 3.6em; min-height: 36px; padding: var(--space-1) var(-
   .fee-grid .field:last-child { grid-column: 1 / -1; }
 }
 .badge.live { background: var(--color-gain-bg); color: var(--color-gain); }
+.badge.delayed { background: var(--color-sell-bg); color: var(--color-sell); }

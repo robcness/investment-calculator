@@ -52,7 +52,7 @@
         }
       }
       if (sec.last == null) return null;
-      return { price: sec.last, change: sec.change, changePct: sec.changePct, source: window.SNAPSHOT_LABEL, status: 'Not live' };
+      return { price: sec.last, change: sec.change, changePct: sec.changePct, source: sec.snapshotLabel || window.SNAPSHOT_LABEL, status: 'Not live' };
     }
   };
 
